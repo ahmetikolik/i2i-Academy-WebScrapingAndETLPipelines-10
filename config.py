@@ -14,7 +14,7 @@ DB_CONFIG = {
 }
 
 # Target website for scraping
-BASE_URL = "http://books.toscrape.com/"
+BASE_URL = "https://books.toscrape.com/"
 
 # How many catalogue pages to scrape (each page has 20 books)
 MAX_PAGES = 3  # 3 pages = ~60 books

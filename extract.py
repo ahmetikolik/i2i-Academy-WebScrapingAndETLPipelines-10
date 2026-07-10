@@ -7,8 +7,28 @@
 
 import time
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from bs4 import BeautifulSoup
 from config import BASE_URL, MAX_PAGES
+
+# Max retries and timeout settings
+MAX_RETRIES = 3
+REQUEST_TIMEOUT = 30
+
+
+def _create_session():
+    """Create a requests session with automatic retry on failures."""
+    session = requests.Session()
+    retry_strategy = Retry(
+        total=MAX_RETRIES,
+        backoff_factor=2,
+        status_forcelist=[429, 500, 502, 503, 504],
+    )
+    adapter = HTTPAdapter(max_retries=retry_strategy)
+    session.mount("http://", adapter)
+    session.mount("https://", adapter)
+    return session
 
 
 def _parse_rating(article):
@@ -39,6 +59,7 @@ def scrape_books():
     list[dict]
         Each dict contains: title, price_raw, availability_raw, rating_raw, url
     """
+    session = _create_session()
     all_books = []
     page = 1
 
@@ -50,7 +71,7 @@ def scrape_books():
             url = BASE_URL + f"catalogue/page-{page}.html"
 
         print(f"[EXTRACT] Fetching page {page}: {url}")
-        response = requests.get(url, timeout=15)
+        response = session.get(url, timeout=REQUEST_TIMEOUT)
         response.raise_for_status()
 
         soup = BeautifulSoup(response.text, "html.parser")
